@@ -1,16 +1,13 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import "./HomeSectionStyles.css";
 import HomeBackgroundVideo from "../../assets/paragliding-compressed.mp4"
 import {Link} from "react-router-dom";
 import { Typewriter } from "react-simple-typewriter";
 
 const HomeSection = () => {
-  const [videoReady, setVideoReady] = useState(false);
   const videoRef = useRef(null);
 
   const startVideoPlayback = () => {
-    setVideoReady(true);
-
     if (videoRef.current) {
       videoRef.current.play().catch((error) => {
         console.warn("The home background video could not start playback.", error);
@@ -20,7 +17,7 @@ const HomeSection = () => {
 
   return (
     <div className= "hero"> 
-        <div className={`mask${videoReady ? " mask-video-ready" : ""}`}>
+        <div className="mask">
             <video
               ref={videoRef}
               className="intro-video"
@@ -48,7 +45,7 @@ const HomeSection = () => {
                   }}
                 >
                   <Typewriter
-                    words={["Software Developer", "Information Technology Student", "Graphics Designer"]}
+                    words={["Software Developer", "Information Technology Student", "Embedded Systems Enthusiast"]}
                     loop={0}
                     cursor
                     cursorStyle="|"

@@ -2,7 +2,7 @@ import Navbar from "../components/Navbar/Navbar.jsx";
 import Footer from "../components/Footer/Footer.jsx";
 
 import ScrollToTop from "react-scroll-to-top";
-import ProfileImage from "../assets/me_for_portfolio.jpg";
+import ProfileImage from "../assets/me_for_portfolio.jpeg";
 
 import "./AboutStyles.css";
 

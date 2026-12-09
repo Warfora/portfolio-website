@@ -11,10 +11,11 @@ const projectTextByKey = {
 	RobbingSimulatorGame: "3D burglary simulator prototype with physics interactions and scoring.",
 	AutorunnerGame: "2D autorunner prototype focused on movement and obstacle timing. I created a 20-second intro animation for it manually.",
 	CampfireGame: "Atmospheric pixel-art adventure with survival-style mechanics.",
-	Ghost_2D_Game: "Simple platforming game with combat and level progression.",
-	ElementsOfAI: "Completed AI fundamentals course and earned certification.",
+	//Ghost_2D_Game: "Simple platforming game with combat and level progression.",
+	//ElementsOfAI: "Completed AI fundamentals course and earned certification.",
 	// Snake_2D_Game: "Classic Snake clone built in Python with score tracking.",
 	// MobileGameDesigns: "Character sprite design study with multiple action states.",
+	FoodSmoker: "Developed PLC control logic for a fish smoker supporting both cold-smoking and hot-smoking processes. DISCLAIMER: Logic contains issues since it wasn't finished."
 };
 
 function normalizeName(rawName) {
@@ -146,12 +147,12 @@ const ImageSlider = () => {
 			return undefined;
 		}
 
-		const timer = setInterval(() => {
+		const timer = setTimeout(() => {
 			setSlideIndex((prev) => (prev + 1) % totalSlides);
 		}, SLIDE_AUTO_MS);
 
-		return () => clearInterval(timer);
-	}, [lightboxProject, totalSlides]);
+		return () => clearTimeout(timer);
+	}, [lightboxProject, slideIndex, totalSlides]);
 
 	const openLightbox = (project) => {
 		setLightboxProject(project);
