@@ -7,7 +7,9 @@ import { Typewriter } from "react-simple-typewriter";
 
 const HomeSection = () => {
   const videoRef = useRef(null);
-  const [videoNeedsUserPlayback, setVideoNeedsUserPlayback] = useState(false);
+  const playbackAttemptRef = useRef(false);
+  const retryCountRef = useRef(0);
+  const retryTimeoutRef = useRef(null);
   const [videoSource] = useState(() => (
     window.matchMedia("(max-width: 768px)").matches
       ? MobileHomeBackgroundVideo
@@ -18,24 +20,41 @@ const HomeSection = () => {
     const video = videoRef.current;
     if (!video) return;
 
+    if (retryTimeoutRef.current !== null) {
+      window.clearTimeout(retryTimeoutRef.current);
+      retryTimeoutRef.current = null;
+    }
+
+    if (!video.paused || playbackAttemptRef.current) return;
+
     video.muted = true;
+    playbackAttemptRef.current = true;
 
     try {
       await video.play();
-      setVideoNeedsUserPlayback(false);
+      retryCountRef.current = 0;
     } catch (error) {
-      if (error?.name === "NotAllowedError") {
-        setVideoNeedsUserPlayback(true);
+      if (retryTimeoutRef.current !== null) return;
+
+      if (retryCountRef.current < 3) {
+        retryCountRef.current += 1;
+        retryTimeoutRef.current = window.setTimeout(() => {
+          retryTimeoutRef.current = null;
+          void startVideoPlayback();
+        }, retryCountRef.current * 1000);
         return;
       }
 
       console.warn("The home background video could not start playback.", error);
+    } finally {
+      playbackAttemptRef.current = false;
     }
   }, []);
 
   useEffect(() => {
     const retryWhenVisible = () => {
       if (document.visibilityState === "visible") {
+        retryCountRef.current = 0;
         void startVideoPlayback();
       }
     };
@@ -46,6 +65,9 @@ const HomeSection = () => {
     return () => {
       window.removeEventListener("pageshow", retryWhenVisible);
       document.removeEventListener("visibilitychange", retryWhenVisible);
+      if (retryTimeoutRef.current !== null) {
+        window.clearTimeout(retryTimeoutRef.current);
+      }
     };
   }, [startVideoPlayback]);
 
@@ -93,15 +115,6 @@ const HomeSection = () => {
             <div>
                 <Link to="/experience" className="btn btn-dark">Experience</Link>
                 <Link to="/about" className="btn btn-light">About Me</Link>
-                {videoNeedsUserPlayback && (
-                  <button
-                    type="button"
-                    className="btn btn-dark"
-                    onClick={startVideoPlayback}
-                  >
-                    Play background video
-                  </button>
-                )}
             </div> 
 
         </div>
