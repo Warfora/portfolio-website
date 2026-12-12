@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import "./GithubCharts.css";
 
 const DEFAULT_USERNAME = "Warfora";
+const DEFAULT_REPOSITORY = "Warfora/portfolio-website";
 const DEFAULT_MONTHS = 12;
 
 function getMonthKey(date) {
@@ -75,10 +76,21 @@ function extractContributionEntries(payload) {
 	return entries;
 }
 
-const GithubCharts = ({ username = DEFAULT_USERNAME, months = DEFAULT_MONTHS }) => {
+function getCommitDate(commit) {
+	return commit?.commit?.committer?.date ?? commit?.commit?.author?.date ?? null;
+}
+
+const GithubCharts = ({
+	username = DEFAULT_USERNAME,
+	repository = DEFAULT_REPOSITORY,
+	months = DEFAULT_MONTHS,
+}) => {
 	const [contributions, setContributions] = useState([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState("");
+	const [repositoryCommits, setRepositoryCommits] = useState([]);
+	const [repositoryLoading, setRepositoryLoading] = useState(true);
+	const [repositoryError, setRepositoryError] = useState("");
 
 	useEffect(() => {
 		let ignore = false;
@@ -112,16 +124,69 @@ const GithubCharts = ({ username = DEFAULT_USERNAME, months = DEFAULT_MONTHS }) 
 			}
 		}
 
+		async function loadRepositoryActivity() {
+			setRepositoryLoading(true);
+			setRepositoryError("");
+
+			try {
+				const now = new Date();
+				const since = new Date(now.getFullYear(), now.getMonth() - months + 1, 1);
+				const commits = [];
+				let page = 1;
+				let hasMorePages = true;
+
+				while (hasMorePages && !ignore) {
+					const params = new URLSearchParams({
+						since: since.toISOString(),
+						until: now.toISOString(),
+						per_page: "100",
+						page: String(page),
+					});
+					const response = await fetch(
+						`https://api.github.com/repos/${repository}/commits?${params}`
+					);
+
+					if (!response.ok) {
+						throw new Error(`GitHub API error: ${response.status}`);
+					}
+
+					const pageCommits = await response.json();
+					if (!Array.isArray(pageCommits)) {
+						throw new Error("Unexpected GitHub repository activity response.");
+					}
+
+					commits.push(...pageCommits);
+					hasMorePages = pageCommits.length === 100;
+					page += 1;
+				}
+
+				if (!ignore) {
+					setRepositoryCommits(commits);
+				}
+			} catch {
+				if (!ignore) {
+					setRepositoryError("Could not load repository activity right now.");
+					setRepositoryCommits([]);
+				}
+			} finally {
+				if (!ignore) {
+					setRepositoryLoading(false);
+				}
+			}
+		}
+
 		loadEvents();
+		loadRepositoryActivity();
 
 		return () => {
 			ignore = true;
 		};
-	}, [username]);
+	}, [username, repository, months]);
 
 	const chartData = useMemo(() => {
 		const baseMonths = buildRecentMonths(months);
-		const countsByMonth = new Map(baseMonths.map((m) => [m.key, 0]));
+		const contributionCounts = new Map(baseMonths.map((month) => [month.key, 0]));
+		const repositoryCounts = new Map(baseMonths.map((month) => [month.key, 0]));
 
 		contributions.forEach((item) => {
 			if (!item?.date) {
@@ -129,24 +194,46 @@ const GithubCharts = ({ username = DEFAULT_USERNAME, months = DEFAULT_MONTHS }) 
 			}
 
 			const monthKey = item.date.slice(0, 7);
-			if (countsByMonth.has(monthKey)) {
-				countsByMonth.set(monthKey, countsByMonth.get(monthKey) + item.count);
+			if (contributionCounts.has(monthKey)) {
+				contributionCounts.set(monthKey, contributionCounts.get(monthKey) + item.count);
 			}
 		});
 
-		return baseMonths.map((m) => ({
-			...m,
-			count: countsByMonth.get(m.key) || 0,
-		}));
-	}, [months, contributions]);
+		repositoryCommits.forEach((commit) => {
+			const commitDate = getCommitDate(commit);
+			if (!commitDate) {
+				return;
+			}
 
-	const maxCount = Math.max(1, ...chartData.map((d) => d.count));
-	const totalContributions = chartData.reduce((sum, d) => sum + d.count, 0);
+			const date = new Date(commitDate);
+			if (Number.isNaN(date.getTime())) {
+				return;
+			}
+
+			const monthKey = getMonthKey(date);
+			if (repositoryCounts.has(monthKey)) {
+				repositoryCounts.set(monthKey, repositoryCounts.get(monthKey) + 1);
+			}
+		});
+
+		return baseMonths.map((month) => ({
+			...month,
+			contributionCount: contributionCounts.get(month.key) || 0,
+			repositoryCount: repositoryCounts.get(month.key) || 0,
+			count: (contributionCounts.get(month.key) || 0) + (repositoryCounts.get(month.key) || 0),
+		}));
+	}, [months, contributions, repositoryCommits]);
+
+	const includeRepositoryActivity = !repositoryLoading && !repositoryError;
+	const maxCount = Math.max(1, ...chartData.map((month) => month.count));
+	const totalContributions = chartData.reduce((sum, month) => sum + month.contributionCount, 0);
+	const totalRepositoryCommits = chartData.reduce((sum, month) => sum + month.repositoryCount, 0);
+	const totalActivity = chartData.reduce((sum, month) => sum + month.count, 0);
 
 	return (
 		<section className="github-chart" aria-labelledby="github-chart-title">
 			<div className="github-chart-head">
-				<h2>GitHub Contributions</h2>
+				<h2 id="github-chart-title">GitHub Contributions</h2>
 				<p>
 					Last {months} months
 				</p>
@@ -154,15 +241,29 @@ const GithubCharts = ({ username = DEFAULT_USERNAME, months = DEFAULT_MONTHS }) 
 
 			{loading ? <p className="github-chart-note">Loading activity...</p> : null}
 			{error ? <p className="github-chart-note github-chart-error">{error}</p> : null}
+			{repositoryLoading ? <p className="github-chart-note">Loading repository activity...</p> : null}
+			{repositoryError ? <p className="github-chart-note github-chart-error">{repositoryError}</p> : null}
 
 			{!loading && !error ? (
 				<>
-					<div className="github-chart-bars" role="img" aria-label={`Contribution chart with ${totalContributions} contributions in the last ${months} months`}>
+					<div
+						className="github-chart-bars"
+						role="img"
+						aria-label={includeRepositoryActivity
+							? `Contribution chart with ${totalContributions} contributions and ${totalRepositoryCommits} commits to ${repository}, totaling ${totalActivity} in the last ${months} months`
+							: `Contribution chart with ${totalContributions} contributions in the last ${months} months`}
+					>
 						{chartData.map((month) => {
 							const barHeight = (month.count / maxCount) * 100;
 
 							return (
-								<div className="github-chart-day" key={month.key} title={`${month.label}: ${month.count} contributions`}>
+								<div
+									className="github-chart-day"
+									key={month.key}
+									title={includeRepositoryActivity
+										? `${month.label}: ${month.contributionCount} contributions + ${month.repositoryCount} ${repository} commits = ${month.count}`
+										: `${month.label}: ${month.count} contributions`}
+								>
 									<div className="github-chart-bar-wrap">
 										<div
 											className="github-chart-bar"
@@ -177,7 +278,11 @@ const GithubCharts = ({ username = DEFAULT_USERNAME, months = DEFAULT_MONTHS }) 
 						})}
 					</div>
 
-					<p className="github-chart-note">Total contributions: {totalContributions}</p>
+					<p className="github-chart-note">
+						{includeRepositoryActivity
+							? `Total activity (contributions + repository commits): ${totalActivity}`
+							: `Total contributions: ${totalContributions}`}
+					</p>
 				</>
 			) : null}
 		</section>
