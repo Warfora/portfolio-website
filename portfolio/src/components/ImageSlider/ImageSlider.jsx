@@ -6,7 +6,7 @@ const SLIDE_AUTO_MS = 4200;
 
 const projectTextByKey = {
 	SpedenSpelit: "Classic Speden Spelit game using Arduino board.",
-	RaspberryCaseModel: "Custom 3D Raspberry Pi case model with practical ventilation details.",
+	Tinkering: "General tinkering with various electronics; diagnostics, soldering and microcontrollers.",
 	SportBuddies: "A mobile application for finding sports partners and discovering nearby sports facilities.",
 	RobbingSimulatorGame: "3D burglary simulator prototype with physics interactions and scoring.",
 	AutorunnerGame: "2D autorunner prototype focused on movement and obstacle timing. I created a 20-second intro animation for it manually.",
@@ -15,7 +15,8 @@ const projectTextByKey = {
 	//ElementsOfAI: "Completed AI fundamentals course and earned certification.",
 	// Snake_2D_Game: "Classic Snake clone built in Python with score tracking.",
 	// MobileGameDesigns: "Character sprite design study with multiple action states.",
-	FoodSmoker: "Developed PLC control logic for a fish smoker supporting both cold-smoking and hot-smoking processes. DISCLAIMER: Logic contains issues since it wasn't finished."
+	FoodSmoker: "Developed PLC control logic for a fish smoker supporting both cold-smoking and hot-smoking processes. DISCLAIMER: Logic contains issues since it wasn't finished.",
+	RaspberryCaseModel: "Custom 3D Raspberry Pi case model with practical ventilation details.",
 };
 
 function normalizeName(rawName) {

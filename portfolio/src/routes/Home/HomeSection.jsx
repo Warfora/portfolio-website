@@ -113,8 +113,8 @@ const HomeSection = () => {
             </h1>
 
             <div>
-                <Link to="/experience" className="btn btn-dark">Experience</Link>
-                <Link to="/about" className="btn btn-light">About Me</Link>
+                <Link to="/about" className="btn btn-dark">About Me</Link>
+                <Link to="/projects" className="btn btn-light">Projects</Link>
             </div> 
 
         </div>
